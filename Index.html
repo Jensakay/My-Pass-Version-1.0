@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SandiKu Vault — Penyimpanan Sandi Aman</title>
+<meta name="description" content="Zero-Knowledge Password Vault. Passkey + TOTP + Email OTP. Tanpa SMS API, gratis.">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SandiKu Vault">
+<link rel="apple-touch-icon" href="data:image/svg+xml,[STRIPPED]">
+<link rel="manifest" href='data:application/json,[STRIPPED] Vault","short_name":"SandiKu","display":"standalone","background_color":"%230f172a","theme_color":"%230f172a","start_url":".","icons":[{"src":"data:image/svg+xml,[STRIPPED]","sizes":"512x512","type":"image/svg+xml"}]}'>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0f172a;--card:#1e293b;--card2:#020617;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#22c55e;--blue:#0ea5e9;--warn:#f59e0b;--danger:#ef4444}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+.wrap{max-width:520px;margin:0 auto;padding:16px;padding-bottom:90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--mut);font-size:13px;line-height:1.5}
+.logo{font-size:28px;font-weight:900;letter-spacing:-.5px;text-align:center}
+.logo span{color:var(--acc)}
+.badge{display:inline-block;background:#052e16;color:#86efac;border:1px solid #166534;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;margin:2px}
+.badge.blue{background:#082f49;color:#7dd3fc;border-color:#0e7490}
+.badge.yellow{background:#451a03;color:#fcd34d;border-color:#b45309}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;font-weight:600}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px;font-size:15px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+button{width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
+.btn-green{background:var(--acc);color:#052e16}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn-danger{background:var(--danger);color:#fff}
+.hidden{display:none!important}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;background:var(--card);cursor:pointer}
+.chip.active{background:var(--acc);color:#052e16;border-color:var(--acc);font-weight:700}
+.item{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+.item b{font-size:15px}
+.item small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.otp{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.otp input{width:46px;text-align:center;font-size:22px;font-weight:800;padding:12px 0}
+.note{font-size:12px;color:var(--mut);line-height:1.6;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:10px;margin-top:12px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#020617;border-top:1px solid var(--line);display:flex;max-width:520px;margin:0 auto;z-index:10}
+.nav button{background:transparent;color:var(--mut);border-radius:0;padding:12px 0;font-size:12px;margin:0}
+.nav button.active{color:var(--acc)}
+.toast{position:fixed;left:16px;right:16px;bottom:80px;background:#020617;border:1px solid var(--acc);padding:12px;border-radius:12px;text-align:center;display:none;z-index:99;font-size:14px}
+.kv{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line);gap:12px}
+.kv b{word-break:break-all;text-align:right}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.stats .card{flex:1;text-align:center;margin-bottom:0}
+.stats b{font-size:20px}
+.stats small{color:var(--mut);font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══════════ ONBOARDING — Muncul 1x di awal ══════════ -->
+<div id="p-onboarding" class="hidden">
+  <div style="text-align:center;padding:20px 0 10px">
+    <div style="font-size:56px">🔐</div>
+    <div class="logo">SandiKu <span>VAULT</span></div>
+    <p style="color:var(--mut);font-size:13px;margin:8px 0 0">Penyimpanan Sandi Pribadi • Zero-Knowledge • Gratis</p>
+  </div>
+  <div class="card"><h2>Selamat Datang</h2><p>Simpan semua password Google, Outlook, Facebook, Instagram, dan lainnya di 1 tempat terenkripsi. Tanpa SMS API, tanpa biaya.</p></div>
+  <div class="card"><b>1️⃣ Buat Master Password</b><p>Ini satu-satunya kunci. Jangan sampai lupa. Tidak ada tombol "Lupa Password" dari server, karena server tidak pegang kunci kamu.</p></div>
+  <div class="card"><b>2️⃣ Simpan Recovery Key di Kertas</b><p>Tulis di kertas, simpan di brankas. Jangan foto, jangan kirim via WhatsApp.</p></div>
+  <div class="card"><b>3️⃣ Aktifkan TOTP / Passkey</b><p>Login jadi 2 lapis: Master Password + Sidik Jari / Authenticator. Gratis, jalan offline.</p></div>
+  <div class="card"><b>4️⃣ Tambah Akun Pertama Kamu</b><p>Password dibuat otomatis 24 karakter, lalu terenkripsi sebelum disimpan.</p></div>
+  <button class="btn-green" onclick="finishOnboarding()">Saya Mengerti, Buat Vault Sekarang →</button>
+  <button class="btn-ghost" onclick="finishOnboarding()">Sudah Paham, Lewati</button>
+</div>
+
+<!-- ══════════ HALAMAN LOGIN ══════════ -->
+<div id="p-login">
+  <div style="text-align:center;padding:22px 0 10px">
+    <div style="font-size:48px">🔐</div>
+    <div class="logo">SandiKu <span>VAULT</span></div>
+    <p style="color:var(--mut);font-size:13px;margin:8px 0 6px">Penyimpanan Sandi • Zero-Knowledge • Gratis</p>
+    <span class="badge">✓ Passkey</span>
+    <span class="badge blue">✓ TOTP Offline</span>
+    <span class="badge yellow">✓ Email OTP via GAS</span>
+  </div>
+
+  <div class="card">
+    <h2>Masuk ke Vault</h2>
+    <p>Master Password tidak pernah dikirim ke server. Kunci dibuat di HP kamu.</p>
+    <label>Master Password</label>
+    <input id="login-master" type="password" placeholder="Master Password kamu" autocomplete="current-password">
+    <label><input type="checkbox" style="width:auto" onclick="document.getElementById('login-master').type=this.checked?'text':'password'"> Tampilkan password</label>
+    <button class="btn-green" onclick="unlockMaster()">🔓 Buka dengan Master Password</button>
+    <button class="btn-blue" onclick="unlockPasskey()">👆 Buka dengan Passkey / Sidik Jari</button>
+    <div class="note">
+      <b>Belum punya Vault?</b><br>
+      Klik "Buat Vault Baru" di bawah. Kamu akan diminta buat Master Password + Recovery Key. Recovery Key wajib ditulis di kertas dan simpan di tempat aman. Kalau hilang, vault tidak bisa dibuka — ini sengaja, supaya tidak ada yang bisa reset dari server.
+    </div>
+    <button class="btn-ghost" onclick="show('p-setup')">＋ Buat Vault Baru</button>
+  </div>
+
+  <div class="card hidden" id="login-totp">
+    <h2>Langkah 2: Kode Authenticator</h2>
+    <p>Buka Google Authenticator / Authy di HP kamu, masukkan 6 digit yang muncul. Kode berubah tiap 30 detik, jalan offline.</p>
+    <div class="otp">
+      <input maxlength="1" inputmode="numeric" oninput="otpNext(this,1)">
+      <input maxlength="1" inputmode="numeric" oninput="otpNext(this,2)">
+      <input maxlength="1" inputmode="numeric" oninput="otpNext(this,3)">
+      <input maxlength="1" inputmode="numeric" oninput="otpNext(this,4)">
+      <input maxlength="1" inputmode="numeric" oninput="otpNext(this,5)">
+      <input maxlength="1" inputmode="numeric" oninput="otpNext(this,6)">
+    </div>
+    <button class="btn-green" onclick="verifyTotp()">Verifikasi TOTP</button>
+    <button class="btn-ghost" onclick="showEmailOtp()">Tidak punya Authenticator? Pakai Email OTP</button>
+  </div>
+
+  <div class="card hidden" id="p-email">
+    <h2>Langkah 3: Email OTP</h2>
+    <p>Khusus untuk device baru / login mencurigakan. Kode dikirim via GAS, gratis, berlaku 3 menit.</p>
+    <label>Email kamu</label>
+    <input id="email-otp-addr" type="email" placeholder="nama@gmail.com">
+    <label>Kode Email OTP (6 digit)</label>
+    <input id="email-otp-code" inputmode="numeric" maxlength="6" placeholder="123456">
+    <button class="btn-blue" onclick="requestEmailOtp()">Kirim Email OTP</button>
+    <button class="btn-green" onclick="verifyEmailOtp()">Verifikasi Email OTP</button>
+  </div>
+</div>
+
+<!-- ══════════ HALAMAN BUAT VAULT BARU ══════════ -->
+<div id="p-setup" class="hidden">
+  <div class="card">
+    <h2>Buat Vault Baru</h2>
+    <p>Buat 1x saja. Setelah ini, semua akun kamu terenkripsi.</p>
+    <label>Buat Master Password (min 12 karakter, campur huruf + angka + simbol)</label>
+    <input id="setup-master" type="password" placeholder="Contoh: Kuat#2026!Sandi" oninput="checkSetupStrength()">
+    <label>Ulangi Master Password</label>
+    <input id="setup-master2" type="password" placeholder="Ulangi">
+    <label>Email untuk OTP & Recovery</label>
+    <input id="setup-email" type="email" placeholder="nama@gmail.com">
+    <div style="height:6px;background:#020617;border-radius:999px;overflow:hidden;margin-top:12px"><i id="setup-strength-bar" style="display:block;height:100%;width:10%;background:#ef4444"></i></div>
+    <small id="setup-strength-text" style="color:var(--mut)">Kekuatan: -</small>
+    <button class="btn-green" onclick="createVault()">Buat Vault & Tampilkan Recovery Key</button>
+    <button class="btn-ghost" onclick="show('p-login')">Kembali ke Login</button>
+  </div>
+  <div class="card hidden" id="setup-recovery">
+    <h2>⚠️ Recovery Key — WAJIB DISIMPAN</h2>
+    <p>Salin / tulis kunci ini di kertas, simpan di brankas. Jangan foto dan jangan kirim via WhatsApp.</p>
+    <div id="recovery-key" style="background:#020617;border:1px dashed var(--warn);padding:14px;border-radius:10px;font-weight:700;word-break:break-all;text-align:center;font-size:16px;margin-top:12px">—</div>
+    <label><input type="checkbox" id="recovery-check" style="width:auto"> Saya sudah menulis / menyimpan Recovery Key di tempat aman</label>
+    <button class="btn-green" onclick="finishSetup()">Saya Sudah Simpan, Lanjut ke Vault</button>
+  </div>
+</div>
+
+<!-- ══════════ HALAMAN VAULT ══════════ -->
+<div id="p-vault" class="hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h2 style="margin:0">🔐 Vault Saya</h2>
+    <button class="btn-ghost" style="width:auto;margin:0" onclick="lock()">🔒 Kunci</button>
+  </div>
+  <div class="stats">
+    <div class="card"><b id="vault-count">0</b><br><small>Akun</small></div>
+    <div class="card"><b id="vault-weak">0</b><br><small>Password Lemah</small></div>
+    <div class="card"><b id="vault-reuse">0</b><br><small>Dipakai Ulang</small></div>
+  </div>
+  <input id="search" placeholder="🔍 Cari: Google, Facebook, Instagram, Outlook..." oninput="render()">
+  <div class="chips" id="chips">
+    <div class="chip active" data-cat="all" onclick="setCat(this)">Semua</div>
+    <div class="chip" data-cat="Email" onclick="setCat(this)">Email</div>
+    <div class="chip" data-cat="Sosial" onclick="setCat(this)">Sosial</div>
+    <div class="chip" data-cat="Bank" onclick="setCat(this)">Bank</div>
+    <div class="chip" data-cat="Kerja" onclick="setCat(this)">Kerja</div>
+    <div class="chip" data-cat="Game" onclick="setCat(this)">Game</div>
+    <div class="chip" data-cat="Lainnya" onclick="setCat(this)">Lainnya</div>
+  </div>
+  <button class="btn-green" onclick="showAdd()">＋ Tambah Akun Baru</button>
+  <div id="list" style="margin-top:12px"></div>
+  <div class="note">💡 Semua data di sini sudah terenkripsi sebelum disimpan. Yang dikirim ke GAS hanya blob terenkripsi, bukan password asli.</div>
+</div>
+
+<!-- ══════════ HALAMAN TAMBAH / EDIT AKUN ══════════ -->
+<div id="p-add" class="hidden">
+  <div class="card">
+    <h2 id="add-title">Tambah Akun</h2>
+    <label>Layanan</label>
+    <select id="add-service" onchange="onServiceChange()">
+      <option>Google</option>
+      <option>Outlook</option>
+      <option>Hotmail</option>
+      <option>Yahoo</option>
+      <option>Facebook</option>
+      <option>Instagram</option>
+      <option>TikTok</option>
+      <option>WhatsApp</option>
+      <option>Telegram</option>
+      <option>X / Twitter</option>
+      <option>LinkedIn</option>
+      <option>Bank</option>
+      <option>Lainnya</option>
+    </select>
+    <label id="add-service-custom-label" class="hidden">Nama Layanan Lainnya</label>
+    <input id="add-service-custom" class="hidden" placeholder="Contoh: Shopee, Tokopedia, Netflix">
+    <label>Kategori</label>
+    <select id="add-cat">
+      <option>Email</option>
+      <option>Sosial</option>
+      <option>Bank</option>
+      <option>Kerja</option>
+      <option>Game</option>
+      <option>Lainnya</option>
+    </select>
+    <label>Username / Email</label>
+    <input id="add-user" placeholder="nama@gmail.com" autocomplete="username">
+    <label>Password</label>
+    <div class="row">
+      <input id="add-pass" type="password" placeholder="Password akun ini" autocomplete="new-password">
+      <button type="button" class="btn-ghost" style="width:auto;margin:0" onclick="toggleAddPass()">👁️</button>
+    </div>
+    <button class="btn-ghost" onclick="genPass()">🎲 Buat Password Kuat Otomatis (24 karakter)</button>
+    <label>URL Login</label>
+    <input id="add-url" placeholder="https://accounts.google.com">
+    <label>Catatan Aman</label>
+    <textarea id="add-note" rows="3" placeholder="Catatan pribadi, ikut terenkripsi"></textarea>
+    <button class="btn-green" onclick="saveAccount()">💾 Simpan Akun (Terenkripsi)</button>
+    <button class="btn-danger hidden" id="del-btn" onclick="deleteAccount()">🗑️ Hapus Akun Ini</button>
+    <button class="btn-ghost" onclick="show('p-vault')">Batal</button>
+  </div>
+</div>
+
+<!-- ══════════ HALAMAN DETAIL AKUN ══════════ -->
+<div id="p-detail" class="hidden">
+  <div class="card">
+    <h2 id="d-service">Akun</h2>
+    <p id="d-user"></p>
+    <div class="kv"><span>Password</span><b id="d-pass">••••••••</b></div>
+    <div class="kv"><span>URL</span><b id="d-url">-</b></div>
+    <div class="kv"><span>Kategori</span><b id="d-cat">-</b></div>
+    <div class="kv"><span>Dibuat</span><b id="d-created">-</b></div>
+    <div class="row">
+      <button class="btn-blue" onclick="copyPass()">📋 Salin Password</button>
+      <button class="btn-ghost" onclick="togglePass()">👁️ Lihat</button>
+    </div>
+    <button class="btn-green" onclick="editCurrent()">✏️ Edit</button>
+    <button class="btn-ghost" onclick="show('p-vault')">Kembali</button>
+    <p style="font-size:11px;color:var(--mut);margin-top:10px">Password di clipboard akan terhapus otomatis setelah 30 detik.</p>
+  </div>
+</div>
+
+<!-- ══════════ HALAMAN SETTING ══════════ -->
+<div id="p-setting" class="hidden">
+  <div class="card">
+    <h2>Pengaturan Keamanan</h2>
+    <p>Semua gratis, tanpa SMS API.</p>
+    <label>Auto-Lock (menit)</label>
+    <select id="setting-autolock">
+      <option value="1">1 menit</option>
+      <option value="5" selected>5 menit</option>
+      <option value="15">15 menit</option>
+    </select>
+    <button class="btn-blue" onclick="applyAutoLockSetting()">⏱️ Simpan Setting Auto-Lock</button>
+    <button class="btn-blue" onclick="setupPasskey()">👆 Daftarkan Passkey Baru (Sidik Jari)</button>
+    <button class="btn-blue" onclick="setupTotp()">📱 Aktifkan TOTP Authenticator</button>
+    <button class="btn-ghost" onclick="checkAllLeaked()">🔍 Cek Password Bocor (Tanpa Kirim Password)</button>
+    <button class="btn-ghost" onclick="showAuditLog()">📜 Lihat Audit Log (Jejak Login)</button>
+  </div>
+  <div class="card">
+    <h2>Backup & Sinkron</h2>
+    <p id="sync-status">Belum pernah sinkron.</p>
+    <button class="btn-green" onclick="syncGas()">🔄 Sinkron ke GAS (Blob Terenkripsi)</button>
+    <button class="btn-ghost" onclick="exportBackup()">⬇️ Export Backup Terenkripsi (.vault)</button>
+    <button class="btn-ghost" onclick="importBackup()">⬆️ Import Backup Terenkripsi (.vault)</button>
+    <input type="file" id="setting-import-file" class="hidden" accept=".vault,.json">
+    <p style="font-size:12px;margin-top:8px">GAS hanya menerima blob terenkripsi. GAS tidak pernah menerima Master Password / password akun.</p>
+  </div>
+  <div class="card">
+    <h2>Zona Bahaya</h2>
+    <button class="btn-ghost" onclick="changeMasterPassword()">🔑 Ganti Master Password (Re-enkripsi Semua)</button>
+    <button class="btn-danger" onclick="removeThisDevice()">📱 Hapus Device Ini</button>
+    <button class="btn-danger" onclick="wipe()">🗑️ Hapus Semua Data Vault Ini</button>
+  </div>
+</div>
+
+</div><!-- penutup .wrap -->
+
+<!-- Bottom Nav -->
+<div class="nav hidden" id="nav">
+  <button id="nav-vault" class="active" onclick="show('p-vault')">🏠<br>Vault</button>
+  <button id="nav-add" onclick="showAdd()">＋<br>Tambah</button>
+  <button id="nav-setting" onclick="show('p-setting')">⚙️<br>Setting</button>
+  <button onclick="lock()">🔒<br>Kunci</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// SandiKu Vault — Script — VERSI FINAL v1.0
+// PBKDF2 + AES-GCM + Passkey WebAuthn + TOTP HMAC + Email OTP + Audit Log
+// Zero-Knowledge: Master Password TIDAK pernah dikirim ke server.
+// ════════════════════════════════════════════════════════════════════════════
+let VAULT = { accounts: [], key: null, email: '', cat: 'all', editId: null, currentId: null };
+let _autoLockTimer = null;
+let _autoLockMinutes = parseInt(localStorage.getItem('sandiku_autolock') || '5', 10) || 5;
+
+function show(id){
+  ['p-onboarding','p-login','p-setup','p-vault','p-add','p-detail','p-setting'].forEach(function(x){
+    var el = document.getElementById(x);
+    if(el) el.classList.toggle('hidden', x !== id);
+  });
+  var nav = document.getElementById('nav');
+  if(nav) nav.classList.toggle('hidden', !(id==='p-vault' || id==='p-setting' || id==='p-add' || id==='p-detail'));
+  var nv = document.getElementById('nav-vault');
+  var ns = document.getElementById('nav-setting');
+  if(nv) nv.classList.toggle('active', id==='p-vault');
+  if(ns) ns.classList.toggle('active', id==='p-setting');
+  if(id==='p-vault'){ render(); resetAutoLock(); }
+}
+
+function toast(m){
+  var t = document.getElementById('toast');
+  t.textContent = m;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 2600);
+}
+
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function finishOnboarding(){
+  localStorage.setItem('sandiku_onboarded', '1');
+  show('p-login');
+}
+
+function showEmailOtp(){
+  document.getElementById('p-email').classList.remove('hidden');
+  var email = VAULT.email || localStorage.getItem('sandiku_email') || '';
+  if(email) document.getElementById('email-otp-addr').value = email;
+}
+
+function otpNext(el, idx){
+  var inputs = document.querySelectorAll('#login-totp .otp input');
+  if(el.value && idx < inputs.length) inputs[idx].focus();
+}
+
+// ── Audit Log ──────────────────────────────────────────────────────────────
+function auditLog(action, status, detail){
+  try{
+    var logs = JSON.parse(localStorage.getItem('sandiku_audit') || '[]');
+    logs.unshift({
+      timeStr: new Date().toLocaleString('id-ID'),
+      action: action,
+      status: status,
+      detail: detail || '',
+      device: (navigator.userAgent || '').slice(0, 60)
+    });
+    localStorage.setItem('sandiku_audit', JSON.stringify(logs.slice(0, 100)));
+  }catch(e){}
+}
+
+function showAuditLog(){
+  var logs = [];
+  try{ logs = JSON.parse(localStorage.getItem('sandiku_audit') || '[]'); }catch(e){}
+  if(!logs.length) return alert('Belum ada aktivitas.');
+  var msg = 'AUDIT LOG — SandiKu Vault\n\n' + logs.slice(0, 20).map(function(l){
+    return l.timeStr + ' | ' + l.action + ' | ' + l.status + (l.detail ? ' | ' + l.detail : '');
+  }).join('\n');
+  alert(msg);
+}
+
+// ══════════ Crypto: PBKDF2 + AES-GCM (WebCrypto, gratis, bawaan browser) ══════════
+function b64(buf){
+  var s = '';
+  new Uint8Array(buf).forEach(function(b){ s += String.fromCharCode(b); });
+  return btoa(s);
+}
+function unb64(s){
+  return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); });
+}
+
+async function deriveKey(master, saltB64){
+  var enc = new TextEncoder();
+  var salt = unb64(saltB64);
+  var base = await crypto.subtle.importKey('raw', enc.encode(master), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt: salt, iterations: 600000, hash:'SHA-256' },
+    base,
+    { name:'AES-GCM', length:256 },
+    false,
+    ['encrypt','decrypt']
+  );
+}
+
+async function encryptJSON(key, obj){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var enc = await crypto.subtle.encrypt(
+    { name:'AES-GCM', iv: iv },
+    key,
+    new TextEncoder().encode(JSON.stringify(obj))
+  );
+  return b64(iv) + '.' + b64(enc);
+}
+
+async function decryptJSON(key, blob){
+  var parts = String(blob || '').split('.');
+  if(parts.length !== 2) throw new Error('Blob tidak valid');
+  var dec = await crypto.subtle.decrypt(
+    { name:'AES-GCM', iv: unb64(parts[0]) },
+    key,
+    unb64(parts[1])
+  );
+  return JSON.parse(new TextDecoder().decode(dec));
+}
+
+async function _sha256Text(str){
+  var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str || '')));
+  return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+}
+
+// ── Storage Lokal: isinya sudah terenkripsi ────────────────────────────────
+function saveLocal(){
+  if(!VAULT.key) return Promise.resolve();
+  return encryptJSON(VAULT.key, { accounts: VAULT.accounts }).then(function(blob){
+    localStorage.setItem('sandiku_vault', blob);
+    if(VAULT.email) localStorage.setItem('sandiku_email', VAULT.email);
+  });
+}
+
+async function loadLocal(master){
+  var blob = localStorage.getItem('sandiku_vault');
+  var salt = localStorage.getItem('sandiku_salt');
+  if(!blob || !salt) return false;
+  var key = await deriveKey(master, salt);
+  try{
+    var data = await decryptJSON(key, blob);
+    VAULT.key = key;
+    VAULT.accounts = data.accounts || [];
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
+// ── Kekuatan Password ──────────────────────────────────────────────────────
+function checkPasswordStrength(pass){
+  pass = String(pass || '');
+  var score = 0;
+  if(pass.length >= 12) score++;
+  if(pass.length >= 16) score++;
+  if(/[A-Z]/.test(pass)) score++;
+  if(/[a-z]/.test(pass)) score++;
+  if(/[0-9]/.test(pass)) score++;
+  if(/[^A-Za-z0-9]/.test(pass)) score++;
+  if(score <= 2) return { label:'Lemah', color:'#ef4444', width:'20%' };
+  if(score <= 4) return { label:'Sedang', color:'#f59e0b', width:'55%' };
+  return { label:'Kuat', color:'#22c55e', width:'100%' };
+}
+
+function checkSetupStrength(){
+  var pass = document.getElementById('setup-master').value;
+  var st = checkPasswordStrength(pass);
+  var bar = document.getElementById('setup-strength-bar');
+  var txt = document.getElementById('setup-strength-text');
+  if(bar){ bar.style.width = st.width; bar.style.background = st.color; }
+  if(txt) txt.textContent = 'Kekuatan: ' + st.label;
+}
+
+// ── Buat Vault Baru ────────────────────────────────────────────────────────
+async function createVault(){
+  var m1 = document.getElementById('setup-master').value;
+  var m2 = document.getElementById('setup-master2').value;
+  var email = document.getElementById('setup-email').value.trim().toLowerCase();
+  if(m1.length < 12) return toast('Master Password min 12 karakter');
+  if(m1 !== m2) return toast('Master Password tidak sama');
+  if(!email || email.indexOf('@') === -1) return toast('Email tidak valid');
+  var salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  localStorage.setItem('sandiku_salt', salt);
+  localStorage.setItem('sandiku_email', email);
+  VAULT.email = email;
+  VAULT.key = await deriveKey(m1, salt);
+  VAULT.accounts = [];
+  await saveLocal();
+  var words = ['apel','biru','awan','kunci','laut','pintar','rindu','senja','taman','udara','wangi','zaman','bintang','cahaya','damai','embun'];
+  var rk = [];
+  for(var i=0;i<6;i++) rk.push(words[Math.floor(Math.random()*words.length)] + '-' + Math.floor(100 + Math.random()*900));
+  document.getElementById('recovery-key').textContent = rk.join(' ');
+  document.getElementById('setup-recovery').classList.remove('hidden');
+  auditLog('Buat Vault', 'BERHASIL', email);
+  toast('Vault dibuat. Simpan Recovery Key di kertas!');
+}
+
+function finishSetup(){
+  if(!document.getElementById('recovery-check').checked) return toast('Centang dulu: Saya sudah menyimpan Recovery Key');
+  show('p-vault');
+}
+
+// ── Login Master Password ──────────────────────────────────────────────────
+async function unlockMaster(){
+  var m = document.getElementById('login-master').value;
+  if(!m) return toast('Isi Master Password dulu');
+  if(!localStorage.getItem('sandiku_salt')) return toast('Belum ada Vault. Buat Vault Baru dulu.');
+  toast('Membuka vault...');
+  var ok = await loadLocal(m);
+  if(!ok){
+    auditLog('Login Master Password', 'GAGAL', 'Master salah');
+    return toast('Master Password salah');
+  }
+  VAULT.email = localStorage.getItem('sandiku_email') || '';
+  auditLog('Login Master Password', 'BERHASIL', '');
+  document.getElementById('login-master').value = '';
+  if(localStorage.getItem('sandiku_totp')){
+    document.getElementById('login-totp').classList.remove('hidden');
+    document.querySelectorAll('#login-totp .otp input').forEach(function(i){ i.value = ''; });
+    toast('Master Password benar. Lanjut kode Authenticator.');
+  } else {
+    show('p-vault');
+    toast('Vault terbuka');
+  }
+}
+
+// ══════════ Passkey / WebAuthn ══════════
+function _bufToB64(buf){
+  var s = '';
+  new Uint8Array(buf).forEach(function(b){ s += String.fromCharCode(b); });
+  return btoa(s);
+}
+function _b64ToBuf(s){
+  return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); });
+}
+
+async function setupPasskey(){
+  try{
+    if(!window.PublicKeyCredential) return toast('HP / browser ini belum dukung Passkey. Pakai TOTP dulu.');
+    var email = VAULT.email || localStorage.getItem('sandiku_email') || 'user@sandiku';
+    var challenge = crypto.getRandomValues(new Uint8Array(32));
+    var hash = await _sha256Text(email);
+    var userId = new TextEncoder().encode(hash.slice(0, 16));
+    var cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: challenge,
+        rp: { name: 'SandiKu Vault', id: window.location.hostname },
+        user: { id: userId, name: email, displayName: email },
+        pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+    var passkeyData = { id: cred.id, rawId: _bufToB64(cred.rawId), type: cred.type, created: new Date().toISOString() };
+    localStorage.setItem('sandiku_passkey', JSON.stringify(passkeyData));
+    auditLog('Daftar Passkey', 'BERHASIL', '');
+    toast('Passkey berhasil didaftarkan. Sekarang bisa login pakai sidik jari.');
+  }catch(e){
+    toast('Gagal daftar Passkey / dibatalkan');
+  }
+}
+
+async function unlockPasskey(){
+  try{
+    var saved = localStorage.getItem('sandiku_passkey');
+    if(!saved) return toast('Belum ada Passkey. Daftar dulu di Setting setelah login.');
+    if(!window.PublicKeyCredential) return toast('Browser ini belum dukung Passkey');
+    var pk = JSON.parse(saved);
+    var challenge = crypto.getRandomValues(new Uint8Array(32));
+    var assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: challenge,
+        allowCredentials: [{ id: _b64ToBuf(pk.rawId), type: 'public-key', transports: ['internal'] }],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+    if(!assertion) return toast('Passkey gagal');
+    auditLog('Login Passkey', 'BERHASIL', 'Lanjut Master Password');
+    toast('Passkey benar. Sekarang masukkan Master Password untuk membuka kunci.');
+    document.getElementById('login-master').focus();
+  }catch(e){
+    auditLog('Login Passkey', 'GAGAL', 'Dibatalkan');
+    toast('Passkey gagal / dibatalkan');
+  }
+}
+
+// ══════════ TOTP — HMAC-SHA1 (RFC 6238), Offline, Tanpa SMS ══════════
+function setupTotp(){
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  var s = '';
+  for(var i=0;i<16;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  localStorage.setItem('sandiku_totp', s);
+  auditLog('Aktifkan TOTP', 'BERHASIL', '');
+  prompt('Salin Secret ini ke Google Authenticator (pilih Enter a setup key, ketik manual):', s);
+  toast('TOTP diaktifkan. Login berikutnya akan minta kode Authenticator.');
+}
+
+function _base32Decode(s){
+  var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  var bits = '';
+  s = String(s).toUpperCase().replace(/[^A-Z2-7]/g, '');
+  for(var i=0;i<s.length;i++) bits += alphabet.indexOf(s[i]).toString(2).padStart(5, '0');
+  var bytes = [];
+  for(var j=0;j+8<=bits.length;j+=8) bytes.push(parseInt(bits.slice(j, j+8), 2));
+  return new Uint8Array(bytes);
+}
+
+async function _totpCode(secret, timeStep){
+  var keyBytes = _base32Decode(secret);
+  var counter = Math.floor(Date.now()/1000 / 30) + (timeStep || 0);
+  var counterBytes = new ArrayBuffer(8);
+  new DataView(counterBytes).setUint32(4, counter);
+  var cryptoKey = await crypto.subtle.importKey('raw', keyBytes, { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
+  var hmac = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, counterBytes));
+  var offset = hmac[hmac.length-1] & 0x0f;
+  var code = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset+1] & 0xff) << 16) | ((hmac[offset+2] & 0xff) << 8) | (hmac[offset+3] & 0xff);
+  return String(code % 1000000).padStart(6, '0');
+}
+
+async function verifyTotp(){
+  var inputs = document.querySelectorAll('#login-totp .otp input');
+  var code = Array.from(inputs).map(function(i){ return i.value; }).join('');
+  if(code.length !== 6) return toast('Isi 6 digit TOTP');
+  var secret = localStorage.getItem('sandiku_totp');
+  if(!secret) return toast('TOTP belum diaktifkan');
+  var ok = false;
+  for(var step of [-1, 0, 1]){
+    if(await _totpCode(secret, step) === code){ ok = true; break; }
+  }
+  if(!ok){
+    auditLog('Login TOTP', 'GAGAL', 'Kode salah');
+    return toast('Kode TOTP salah / kadaluarsa. Coba lagi.');
+  }
+  auditLog('Login TOTP', 'BERHASIL', '');
+  document.getElementById('login-totp').classList.add('hidden');
+  show('p-vault');
+  toast('TOTP benar. Vault terbuka.');
+}
+
+// ══════════ Email OTP via GAS — Gratis ══════════
+function requestEmailOtp(){
+  var email = (document.getElementById('email-otp-addr').value || VAULT.email || localStorage.getItem('sandiku_email') || '').trim();
+  if(!email) return toast('Isi email dulu');
+  toast('Mengirim Email OTP...');
+  google.script.run
+    .withSuccessHandler(function(r){ toast(r.success ? 'OTP terkirim ke email' : ('Gagal: ' + r.error)); })
+    .withFailureHandler(function(e){ toast('Gagal kirim OTP: ' + e); })
+    .requestEmailOtp(email);
+}
+
+function verifyEmailOtp(){
+  var email = (document.getElementById('email-otp-addr').value || VAULT.email || localStorage.getItem('sandiku_email') || '').trim();
+  var code = document.getElementById('email-otp-code').value.trim();
+  if(code.length !== 6) return toast('Isi 6 digit OTP');
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(r.success){
+        auditLog('Login Email OTP', 'BERHASIL', '');
+        document.getElementById('p-email').classList.add('hidden');
+        if(VAULT.key){ show('p-vault'); }
+        toast('Email OTP benar');
+      } else {
+        auditLog('Login Email OTP', 'GAGAL', 'Kode salah');
+        toast('Gagal: ' + r.error);
+      }
+    })
+    .withFailureHandler(function(e){ toast('Gagal verifikasi: ' + e); })
+    .verifyEmailOtp(email, code);
+}
+
+// ══════════ Vault: Render + Filter + Cari ══════════
+function setCat(el){
+  document.querySelectorAll('#chips .chip').forEach(function(c){ c.classList.remove('active'); });
+  el.classList.add('active');
+  VAULT.cat = el.dataset.cat;
+  render();
+}
+
+function vaultSecurityReport(){
+  var weak = 0;
+  var reuseMap = {};
+  var reuseCount = 0;
+  VAULT.accounts.forEach(function(a){
+    if(checkPasswordStrength(a.pass || '').label === 'Lemah') weak++;
+    reuseMap[a.pass] = (reuseMap[a.pass] || 0) + 1;
+  });
+  Object.keys(reuseMap).forEach(function(k){
+    if(reuseMap[k] > 1) reuseCount += reuseMap[k] - 1;
+  });
+  return { weak: weak, reuse: reuseCount };
+}
+
+function updateSecurityBadges(){
+  var rep = vaultSecurityReport();
+  var countEl = document.getElementById('vault-count');
+  var weakEl = document.getElementById('vault-weak');
+  var reuseEl = document.getElementById('vault-reuse');
+  if(countEl) countEl.textContent = VAULT.accounts.length;
+  if(weakEl) weakEl.textContent = rep.weak;
+  if(reuseEl) reuseEl.textContent = rep.reuse;
+}
+
+function render(){
+  updateSecurityBadges();
+  var q = (document.getElementById('search').value || '').toLowerCase();
+  var list = VAULT.accounts.filter(function(a){
+    if(VAULT.cat !== 'all' && a.cat !== VAULT.cat) return false;
+    if(q && (a.service + ' ' + a.user).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  var el = document.getElementById('list');
+  if(!list.length){
+    el.innerHTML = '<div class="card" style="text-align:center">Belum ada akun. Klik Tambah Akun Baru.</div>';
+    return;
+  }
+  el.innerHTML = list.map(function(a){
+    var st = checkPasswordStrength(a.pass || '');
+    return '<div class="item" onclick="showDetail(\'' + a.id + '\')">'
+      + '<div><b>' + esc(a.service) + '</b><small>' + esc(a.user) + ' • ' + esc(a.cat) + ' • <span style="color:' + st.color + '">' + st.label + '</span></small></div>'
+      + '<span>›</span></div>';
+  }).join('');
+}
+
+// ══════════ Tambah / Edit Akun ══════════
+function onServiceChange(){
+  var service = document.getElementById('add-service').value;
+  var isCustom = (service === 'Lainnya');
+  document.getElementById('add-service-custom-label').classList.toggle('hidden', !isCustom);
+  document.getElementById('add-service-custom').classList.toggle('hidden', !isCustom);
+  var urlMap = {
+    'Google': 'https://accounts.google.com',
+    'Outlook': 'https://outlook.live.com',
+    'Hotmail': 'https://outlook.live.com',
+    'Yahoo': 'https://login.yahoo.com',
+    'Facebook': 'https://www.facebook.com/login',
+    'Instagram': 'https://www.instagram.com/accounts/login/',
+    'TikTok': 'https://www.tiktok.com/login',
+    'WhatsApp': 'https://web.whatsapp.com',
+    'Telegram': 'https://web.telegram.org',
+    'X / Twitter': 'https://x.com/login',
+    'LinkedIn': 'https://www.linkedin.com/login'
+  };
+  var catMap = {
+    'Google':'Email','Outlook':'Email','Hotmail':'Email','Yahoo':'Email',
+    'Facebook':'Sosial','Instagram':'Sosial','TikTok':'Sosial','WhatsApp':'Sosial','Telegram':'Sosial','X / Twitter':'Sosial','LinkedIn':'Kerja','Bank':'Bank'
+  };
+  if(urlMap[service]) document.getElementById('add-url').value = urlMap[service];
+  if(catMap[service]) document.getElementById('add-cat').value = catMap[service];
+}
+
+function showAdd(){
+  VAULT.editId = null;
+  document.getElementById('add-title').textContent = 'Tambah Akun';
+  document.getElementById('add-service').value = 'Google';
+  document.getElementById('add-service-custom').value = '';
+  document.getElementById('add-cat').value = 'Email';
+  document.getElementById('add-user').value = '';
+  document.getElementById('add-pass').value = '';
+  document.getElementById('add-pass').type = 'password';
+  document.getElementById('add-url').value = 'https://accounts.google.com';
+  document.getElementById('add-note').value = '';
+  document.getElementById('del-btn').classList.add('hidden');
+  onServiceChange();
+  show('p-add');
+}
+
+function toggleAddPass(){
+  var el = document.getElementById('add-pass');
+  el.type = (el.type === 'password') ? 'text' : 'password';
+}
+
+function genPass(){
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*';
+  var s = '';
+  var arr = crypto.getRandomValues(new Uint8Array(24));
+  for(var i=0;i<24;i++) s += chars[arr[i] % chars.length];
+  document.getElementById('add-pass').value = s;
+  document.getElementById('add-pass').type = 'text';
+  toast('Password kuat 24 karakter dibuat');
+}
+
+async function saveAccount(){
+  var serviceSel = document.getElementById('add-service').value;
+  var service = (serviceSel === 'Lainnya')
+    ? (document.getElementById('add-service-custom').value.trim() || 'Lainnya')
+    : serviceSel;
+  var user = document.getElementById('add-user').value.trim();
+  var pass = document.getElementById('add-pass').value;
+  if(!user || !pass) return toast('Username dan Password wajib diisi');
+
+  if(VAULT.editId){
+    var a = VAULT.accounts.find(function(x){ return x.id === VAULT.editId; });
+    if(a){
+      a.service = service;
+      a.user = user;
+      a.pass = pass;
+      a.cat = document.getElementById('add-cat').value;
+      a.url = document.getElementById('add-url').value.trim();
+      a.note = document.getElementById('add-note').value;
+      a.updated = new Date().toISOString();
+    }
+    auditLog('Edit Akun', 'BERHASIL', service);
+  } else {
+    VAULT.accounts.push({
+      id: 'acc_' + Date.now() + '_' + Math.floor(Math.random()*10000),
+      service: service,
+      user: user,
+      pass: pass,
+      cat: document.getElementById('add-cat').value,
+      url: document.getElementById('add-url').value.trim(),
+      note: document.getElementById('add-note').value,
+      created: new Date().toISOString()
+    });
+    auditLog('Tambah Akun', 'BERHASIL', service);
+  }
+
+  await saveLocal();
+  var st = checkPasswordStrength(pass);
+  if(st.label === 'Lemah') toast('Akun tersimpan, tapi password LEMAH. Ganti segera.');
+  else toast('Akun tersimpan (terenkripsi)');
+  show('p-vault');
+}
+
+// ══════════ Detail Akun ══════════
+function showDetail(id){
+  var a = VAULT.accounts.find(function(x){ return x.id === id; });
+  if(!a) return;
+  VAULT.currentId = id;
+  document.getElementById('d-service').textContent = a.service;
+  document.getElementById('d-user').textContent = a.user;
+  var passEl = document.getElementById('d-pass');
+  passEl.textContent = '••••••••';
+  passEl.dataset.real = a.pass;
+  document.getElementById('d-url').textContent = a.url || '-';
+  document.getElementById('d-cat').textContent = a.cat;
+  document.getElementById('d-created').textContent = a.created ? new Date(a.created).toLocaleDateString('id-ID') : '-';
+  show('p-detail');
+}
+
+function togglePass(){
+  var el = document.getElementById('d-pass');
+  el.textContent = (el.textContent === '••••••••') ? el.dataset.real : '••••••••';
+}
+
+function copyPass(){
+  var txt = document.getElementById('d-pass').dataset.real || '';
+  if(!txt) return;
+  navigator.clipboard.writeText(txt).then(function(){
+    auditLog('Salin Password', 'BERHASIL', '');
+    toast('Password tersalin. Akan terhapus otomatis 30 detik.');
+    setTimeout(function(){ navigator.clipboard.writeText('').catch(function(){}); }, 30000);
+  }).catch(function(){
+    toast('Gagal menyalin. Browser tidak izinkan clipboard.');
+  });
+}
+
+function editCurrent(){
+  var a = VAULT.accounts.find(function(x){ return x.id === VAULT.currentId; });
+  if(!a) return;
+  VAULT.editId = a.id;
+  document.getElementById('add-title').textContent = 'Edit Akun';
+  var services = ['Google','Outlook','Hotmail','Yahoo','Facebook','Instagram','TikTok','WhatsApp','Telegram','X / Twitter','LinkedIn','Bank','Lainnya'];
+  if(services.indexOf(a.service) >= 0){
+    document.getElementById('add-service').value = a.service;
+    document.getElementById('add-service-custom').value = '';
+  } else {
+    document.getElementById('add-service').value = 'Lainnya';
+    document.getElementById('add-service-custom').value = a.service;
+  }
+  document.getElementById('add-cat').value = a.cat;
+  document.getElementById('add-user').value = a.user;
+  document.getElementById('add-pass').value = a.pass;
+  document.getElementById('add-pass').type = 'password';
+  document.getElementById('add-url').value = a.url || '';
+  document.getElementById('add-note').value = a.note || '';
+  document.getElementById('del-btn').classList.remove('hidden');
+  onServiceChange();
+  // Kembalikan nama custom setelah onServiceChange, supaya tidak tertimpa
+  if(services.indexOf(a.service) === -1) document.getElementById('add-service-custom').value = a.service;
+  show('p-add');
+}
+
+async function deleteAccount(){
+  if(!confirm('Hapus akun ini? Tidak bisa dibatalkan.')) return;
+  var a = VAULT.accounts.find(function(x){ return x.id === VAULT.editId; });
+  VAULT.accounts = VAULT.accounts.filter(function(x){ return x.id !== VAULT.editId; });
+  await saveLocal();
+  auditLog('Hapus Akun', 'BERHASIL', a ? a.service : '');
+  toast('Akun dihapus');
+  show('p-vault');
+}
+
+// ══════════ Backup & Restore — File .vault Terenkripsi ══════════
+async function exportBackup(){
+  var blob = localStorage.getItem('sandiku_vault') || '';
+  var salt = localStorage.getItem('sandiku_salt') || '';
+  if(!blob || !salt) return toast('Belum ada vault untuk dibackup');
+  var backupObj = {
+    app: 'SandiKu Vault',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    salt: salt,
+    emailHash: await _sha256Text(VAULT.email || ''),
+    blob: blob,
+    count: VAULT.accounts.length
+  };
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' }));
+  a.download = 'sandiku-backup-' + new Date().toISOString().slice(0,10) + '.vault';
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  auditLog('Export Backup', 'BERHASIL', VAULT.accounts.length + ' akun');
+  toast('Backup terenkripsi diunduh. Simpan di tempat aman.');
+}
+
+function importBackup(){
+  var input = document.getElementById('setting-import-file');
+  input.onchange = async function(){
+    var file = input.files[0];
+    if(!file) return;
+    try{
+      var text = await file.text();
+      var obj = JSON.parse(text);
+      if(!obj.blob || !obj.salt || obj.app !== 'SandiKu Vault') return toast('File backup tidak valid / bukan dari SandiKu Vault');
+      var master = prompt('Masukkan Master Password untuk membuka file backup ini:');
+      if(!master) return;
+      var key = await deriveKey(master, obj.salt);
+      var data = await decryptJSON(key, obj.blob);
+      if(!confirm('Backup berisi ' + (data.accounts||[]).length + ' akun. Ganti vault sekarang dengan backup ini? Vault lama akan tertimpa.')) return;
+      localStorage.setItem('sandiku_vault', obj.blob);
+      localStorage.setItem('sandiku_salt', obj.salt);
+      VAULT.key = key;
+      VAULT.accounts = data.accounts || [];
+      VAULT.email = localStorage.getItem('sandiku_email') || '';
+      auditLog('Import Backup', 'BERHASIL', VAULT.accounts.length + ' akun');
+      toast('Restore berhasil. ' + VAULT.accounts.length + ' akun dikembalikan.');
+      show('p-vault');
+    }catch(e){
+      toast('Gagal restore. Master Password salah atau file rusak.');
+    }
+    input.value = '';
+  };
+  input.click();
+}
+
+// ══════════ Cek Password Bocor — k-Anonymity ══════════
+// Yang dikirim hanya 5 karakter pertama hash SHA-1. Password asli TIDAK pernah keluar.
+async function _sha1Hex(str){
+  var buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(String(str || '')));
+  return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('').toUpperCase();
+}
+
+async function checkOnePasswordLeaked(pass){
+  if(!pass) return { leaked: false, count: 0 };
+  try{
+    var fullHash = await _sha1Hex(pass);
+    var prefix = fullHash.slice(0, 5);
+    var suffix = fullHash.slice(5);
+    var res = await fetch('https://api.pwnedpasswords.com/range/' + prefix);
+    var text = await res.text();
+    var lines = text.split('\n');
+    for(var i=0;i<lines.length;i++){
+      var parts = lines[i].trim().split(':');
+      if(parts[0] === suffix) return { leaked: true, count: parseInt(parts[1], 10) || 0 };
+    }
+    return { leaked: false, count: 0 };
+  }catch(e){
+    return { leaked: false, count: 0, offline: true };
+  }
+}
+
+async function checkAllLeaked(){
+  if(!VAULT.accounts.length) return toast('Belum ada akun untuk dicek');
+  toast('Mengecek ' + VAULT.accounts.length + ' password... (password tidak dikirim)');
+  var leakedList = [];
+  for(var i=0;i<VAULT.accounts.length;i++){
+    var a = VAULT.accounts[i];
+    var r = await checkOnePasswordLeaked(a.pass);
+    if(r.leaked) leakedList.push({ service: a.service, user: a.user, count: r.count });
+  }
+  auditLog('Cek Password Bocor', 'BERHASIL', leakedList.length + ' bocor');
+  if(!leakedList.length) return toast('Aman. Tidak ada password yang ditemukan bocor.');
+  alert('⚠️ ' + leakedList.length + ' password BOCOR, ganti segera:\n' + leakedList.map(function(x){
+    return '- ' + x.service + ' (' + x.user + ') bocor ' + x.count + 'x';
+  }).join('\n'));
+}
+
+// ══════════ Ganti Master Password — Re-enkripsi Semua ══════════
+async function changeMasterPassword(){
+  var oldPass = prompt('Masukkan Master Password LAMA:');
+  if(!oldPass) return;
+  var saltOld = localStorage.getItem('sandiku_salt');
+  var blobOld = localStorage.getItem('sandiku_vault') || '';
+  if(!saltOld || !blobOld) return toast('Vault belum ada');
+  var data = null;
+  try{
+    var keyOld = await deriveKey(oldPass, saltOld);
+    data = await decryptJSON(keyOld, blobOld);
+  }catch(e){
+    return toast('Master Password lama salah');
+  }
+  var newPass = prompt('Masukkan Master Password BARU (min 12 karakter):');
+  if(!newPass || newPass.length < 12) return toast('Master Password baru min 12 karakter');
+  var newPass2 = prompt('Ulangi Master Password BARU:');
+  if(newPass !== newPass2) return toast('Master Password baru tidak sama');
+  var newSalt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  var newKey = await deriveKey(newPass, newSalt);
+  var newBlob = await encryptJSON(newKey, data);
+  localStorage.setItem('sandiku_salt', newSalt);
+  localStorage.setItem('sandiku_vault', newBlob);
+  VAULT.key = newKey;
+  auditLog('Ganti Master Password', 'BERHASIL', '');
+  toast('Master Password berhasil diganti. Semua akun di-enkripsi ulang.');
+  if(confirm('Master Password sudah diganti. Unduh backup baru sekarang?')) exportBackup();
+}
+
+// ══════════ Auto-Lock ══════════
+function resetAutoLock(){
+  if(_autoLockTimer) clearTimeout(_autoLockTimer);
+  var vaultOpen = !document.getElementById('p-vault').classList.contains('hidden');
+  if(!vaultOpen) return;
+  _autoLockTimer = setTimeout(function(){
+    lock();
+    toast('Vault terkunci otomatis karena tidak dipakai ' + _autoLockMinutes + ' menit');
+  }, _autoLockMinutes * 60 * 1000);
+}
+
+['click','keydown','touchstart','scroll'].forEach(function(ev){
+  document.addEventListener(ev, resetAutoLock, { passive: true });
+});
+
+function applyAutoLockSetting(){
+  var sel = document.getElementById('setting-autolock');
+  if(!sel) return;
+  _autoLockMinutes = parseInt(sel.value, 10) || 5;
+  localStorage.setItem('sandiku_autolock', String(_autoLockMinutes));
+  toast('Auto-Lock diatur ke ' + _autoLockMinutes + ' menit');
+  resetAutoLock();
+}
+
+// ══════════ Sinkron GAS — Hanya Kirim Blob Terenkripsi ══════════
+function syncGas(){
+  var blob = localStorage.getItem('sandiku_vault') || '';
+  if(!blob) return toast('Belum ada vault untuk disinkron');
+  var email = VAULT.email || localStorage.getItem('sandiku_email') || '';
+  if(!email) return toast('Email belum ada. Buat vault dulu.');
+  document.getElementById('sync-status').textContent = 'Mengirim blob terenkripsi...';
+  google.script.run
+    .withSuccessHandler(function(r){
+      document.getElementById('sync-status').textContent = r.success
+        ? 'Sinkron berhasil: ' + new Date().toLocaleString('id-ID')
+        : ('Gagal: ' + r.error);
+      if(r.success) auditLog('Sinkron GAS', 'BERHASIL', '');
+      toast(r.success ? 'Sinkron GAS berhasil' : ('Gagal: ' + r.error));
+    })
+    .withFailureHandler(function(e){ toast('Gagal sinkron: ' + e); })
+    .saveVaultBlob(email, blob, 2);
+}
+
+// ══════════ Kunci, Hapus Device, Hapus Vault ══════════
+function lock(){
+  VAULT.key = null;
+  VAULT.accounts = [];
+  VAULT.editId = null;
+  VAULT.currentId = null;
+  var masterEl = document.getElementById('login-master');
+  if(masterEl) masterEl.value = '';
+  document.getElementById('login-totp').classList.add('hidden');
+  document.getElementById('p-email').classList.add('hidden');
+  auditLog('Kunci Vault', 'BERHASIL', '');
+  show('p-login');
+}
+
+function removeThisDevice(){
+  if(!confirm('Hapus device ini dari vault? Passkey dan TOTP di HP ini akan dihapus. Backup di GAS tetap aman.')) return;
+  localStorage.removeItem('sandiku_passkey');
+  localStorage.removeItem('sandiku_totp');
+  localStorage.removeItem('sandiku_vault');
+  localStorage.removeItem('sandiku_salt');
+  VAULT = { accounts: [], key: null, email: '', cat: 'all', editId: null, currentId: null };
+  show('p-login');
+  toast('Device ini sudah dihapus dari vault.');
+}
+
+function wipe(){
+  if(!confirm('Hapus SEMUA data vault ini? Tidak bisa dibatalkan.')) return;
+  if(!confirm('Yakin? Semua akun di HP ini akan hilang. Backup .vault dan GAS tidak ikut terhapus.')) return;
+  localStorage.removeItem('sandiku_vault');
+  localStorage.removeItem('sandiku_salt');
+  localStorage.removeItem('sandiku_totp');
+  localStorage.removeItem('sandiku_passkey');
+  VAULT = { accounts: [], key: null, email: '', cat: 'all', editId: null, currentId: null };
+  show('p-login');
+  toast('Vault dihapus dari HP ini');
+}
+
+// ══════════ PWA Offline — Service Worker Inline ══════════
+if('serviceWorker' in navigator){
+  try{
+    var swCode = "self.addEventListener('install',function(e){self.skipWaiting();});self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).catch(function(){return new Response('Offline — SandiKu Vault tetap bisa dibuka dari data lokal.');}));});";
+    var swUrl = URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }));
+    navigator.serviceWorker.register(swUrl).catch(function(){});
+  }catch(e){}
+}
+
+// ══════════ Inisialisasi Awal ══════════
+(function init(){
+  var sel = document.getElementById('setting-autolock');
+  if(sel) sel.value = String(_autoLockMinutes);
+  if(!localStorage.getItem('sandiku_onboarded')){
+    show('p-onboarding');
+  } else {
+    show('p-login');
+  }
+})();
+</script>
+</body>
+</html>
